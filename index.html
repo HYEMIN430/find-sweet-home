@@ -1,0 +1,377 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>마산대·부산대병원 집 찾기</title>
+<meta name="claude:search" content="두 직장 사이에서 살 집을 고르기 위한 매물 비교 보드. 매매가, 준공연도, 입주 가능일 조건을 자동으로 확인하고 각 직장까지의 출퇴근 시간을 지역별 추정치와 지도 길찾기 링크로 비교한다. 부동산 앱과 지역 매물 검색 바로가기, 매물 카드 추가·편집·상태 관리 기능이 있는 부동산 매물 트래커.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;600;700&family=Manrope:wght@600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#101418);--ink:light-dark(#101418,#eef1f4);--mute:light-dark(#5b6670,#9aa6b2);--line:light-dark(#e3e7eb,#283039);--card:light-dark(#f6f8fa,#171d23);--y:#ffd84a;--yink:#101418;--a:light-dark(#2f6fde,#7fb0ff);--b:light-dark(#e0662c,#ff9a66);--ok:light-dark(#18794e,#5fd49a);--no:light-dark(#c0392b,#ff8a7a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "IBM Plex Sans KR","Apple SD Gothic Neo","Malgun Gothic",sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Manrope,"IBM Plex Sans KR",sans-serif;line-height:1.1;margin:0}
+.wrap{max-width:1240px;margin:0 auto;padding:0 18px}
+button,input,select,textarea{font:inherit;font-size:16px;color:inherit}
+button{cursor:pointer;min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--bg);padding:0 14px}
+button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible,textarea:focus-visible{outline:3px solid var(--a);outline-offset:2px}
+.pri{background:var(--ink);color:var(--bg);border-color:var(--ink);font-weight:700}
+a{color:var(--a)}
+.scroll{overflow-x:auto}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top{background:var(--y);color:var(--yink);padding:26px 0 22px}
+.top h1{font-size:clamp(30px,5vw,46px);font-weight:800}
+.top p{margin:8px 0 0;max-width:68ch}
+.conds{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
+.conds label{display:flex;align-items:center;gap:8px;background:#fff;color:#101418;border-radius:10px;padding:6px 10px;font-size:14px;font-weight:600}
+.conds input{width:7.5em;border:1px solid #cfd5db;border-radius:8px;padding:6px 8px;background:#fff;color:#101418}
+.conds input[type=date]{width:auto}
+</style>
+<header class="top">
+  <div class="wrap">
+    <h1>두 직장 사이, 2월 중순 입주할 집</h1>
+    <p>매물을 넣으면 조건(가격·준공연도·입주일)을 자동으로 확인하고, 마산대학교와 부산대학교병원까지 출퇴근 시간을 함께 비교합니다.</p>
+    <div class="conds">
+      <label>매매가 상한 <input id="cMax" type="number" step="500" inputmode="numeric"> 만원</label>
+      <label>준공연도 <input id="cYear" type="number" inputmode="numeric"> 이후</label>
+      <label>입주 가능일 <input id="cDate" type="date"> 까지</label>
+    </div>
+  </div>
+</header>
+
+<style>
+.work{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:20px 0 6px}
+.wp{border:1px solid var(--line);border-radius:14px;padding:12px 14px;display:grid;gap:6px}
+.wp b{display:flex;align-items:center;gap:8px}
+.dot{width:12px;height:12px;border-radius:50%;flex:none}
+.wp input{border:1px solid var(--line);border-radius:8px;padding:8px 10px;background:var(--bg);width:100%}
+@media(max-width:640px){.work{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="wrap">
+  <div class="work">
+    <div class="wp"><b><span class="dot" style="background:var(--a)"></span><span id="wAname">직장 A</span></b>
+      <input id="wAaddr" aria-label="직장 A 주소"></div>
+    <div class="wp"><b><span class="dot" style="background:var(--b)"></span><span id="wBname">직장 B</span></b>
+      <input id="wBaddr" aria-label="직장 B 주소"></div>
+  </div>
+  <p style="font-size:13px;color:var(--mute);margin:0">주소를 바꾸면(예: 양산부산대학교병원) 지도 길찾기 링크가 그 주소로 바뀝니다. 아래 지역별 시간은 아미동 본원 기준 추정치예요.</p>
+</section>
+
+<style>
+.sec{margin:28px 0}
+.sec h2{font-size:clamp(22px,3vw,30px);margin-bottom:6px}
+.sub{color:var(--mute);margin:0 0 14px;font-size:15px}
+.rg{display:grid;gap:10px}
+.rrow{display:grid;grid-template-columns:11em minmax(0,1fr) 6.5em;gap:12px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}
+.rname{font-weight:700;font-size:15px}
+.rname small{display:block;font-weight:400;color:var(--mute);font-size:13px}
+.bars{display:grid;gap:4px}
+.bar{height:16px;border-radius:4px;display:flex;align-items:center;font-size:12px;font-weight:700;padding-left:6px;color:#fff;white-space:nowrap}
+.rsum{text-align:right;font-family:Manrope,sans-serif;font-weight:800;font-size:20px}
+.rsum small{display:block;font-size:12px;font-weight:600;color:var(--mute);font-family:inherit}
+.best{background:var(--y);color:var(--yink);border-radius:6px;padding:0 6px}
+@media(max-width:600px){.rrow{grid-template-columns:minmax(0,1fr) 5.5em}.bars{grid-column:1/-1;grid-row:2}}
+</style>
+<section class="wrap sec">
+  <h2 id="regionTitle">통근 균형이 좋은 동네</h2>
+  <p class="sub">출근 시간대 자가용 기준 대략적인 편도 시간입니다. 실제 시간은 각 매물의 길찾기 버튼으로 확인해 주세요.</p>
+  <div class="rg" id="regions"></div>
+</section>
+
+<style>
+.links{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px}
+.lk{border:1px solid var(--line);border-radius:12px;padding:12px;display:grid;gap:8px;background:var(--card)}
+.lk b{font-size:15px}
+.lk p{margin:0;font-size:13px;color:var(--mute)}
+.lk .acts{display:flex;flex-wrap:wrap;gap:6px}
+.lk a,.lk button{font-size:14px;min-height:40px;display:inline-flex;align-items:center;padding:0 12px;border-radius:9px;border:1px solid var(--line);background:var(--bg);text-decoration:none;color:var(--ink)}
+.regsel{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:12px}
+.regsel select{border:1px solid var(--line);border-radius:9px;padding:8px 10px;background:var(--bg);min-height:44px}
+</style>
+<section class="wrap sec">
+  <h2>매물 찾으러 가기</h2>
+  <p class="sub">각 앱은 외부 접속이 막혀 있어 이 페이지가 직접 긁어오지는 못합니다. 동네를 고르면 검색어가 맞춰지고, 마음에 드는 매물을 아래 보드에 넣으면 됩니다.</p>
+  <div class="regsel"><label for="qRegion"><b>검색할 동네</b></label><select id="qRegion"></select></div>
+  <div class="links" id="links"></div>
+</section>
+
+<style>
+.bar2{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:14px}
+.bar2 input,.bar2 select{border:1px solid var(--line);border-radius:9px;padding:8px 10px;background:var(--bg);min-height:44px}
+.bar2 input[type=search]{flex:1 1 200px}
+.chk{display:flex;align-items:center;gap:6px;font-size:15px;min-height:44px}
+.chk input{width:20px;height:20px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:14px}
+.card{border:1px solid var(--line);border-radius:16px;padding:16px;display:grid;gap:10px;background:var(--bg)}
+.card.fail{opacity:.62}
+.ch{display:flex;justify-content:space-between;gap:10px;align-items:start}
+.ch h3{font-size:18px}
+.src{font-size:12px;font-weight:700;border-radius:6px;padding:2px 7px;background:var(--card);border:1px solid var(--line);white-space:nowrap}
+.price{font-family:Manrope,sans-serif;font-weight:800;font-size:26px}
+.meta{font-size:14px;color:var(--mute)}
+.tags{display:flex;flex-wrap:wrap;gap:6px}
+.tag{font-size:13px;font-weight:600;border-radius:999px;padding:2px 10px;border:1px solid currentColor}
+.tag.ok{color:var(--ok)}.tag.no{color:var(--no)}.tag.q{color:var(--mute)}
+.cm{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.cm div{background:var(--card);border-radius:10px;padding:8px 10px}
+.cm small{display:block;font-size:12px;color:var(--mute)}
+.cm strong{font-family:Manrope,sans-serif;font-size:20px}
+.cm a{font-size:13px}
+.memo{font-size:14px;margin:0;white-space:pre-wrap}
+.cact{display:flex;flex-wrap:wrap;gap:6px}
+.cact button,.cact a,.cact select{font-size:14px;min-height:40px;border-radius:9px;border:1px solid var(--line);background:var(--bg);padding:0 10px;display:inline-flex;align-items:center;text-decoration:none;color:var(--ink)}
+.sample{font-size:12px;color:var(--mute)}
+.empty{padding:30px;text-align:center;color:var(--mute);border:2px dashed var(--line);border-radius:16px}
+</style>
+<section class="wrap sec" id="board">
+  <div style="display:flex;justify-content:space-between;align-items:end;gap:12px;flex-wrap:wrap;margin-bottom:12px">
+    <div><h2>매물 보드</h2><p class="sub" id="count" style="margin:4px 0 0"></p></div>
+    <button class="pri" id="addBtn">+ 매물 추가</button>
+  </div>
+  <div class="bar2">
+    <input type="search" id="q" placeholder="단지명·주소·메모 검색" aria-label="검색">
+    <select id="fStatus" aria-label="상태"><option value="">모든 상태</option></select>
+    <select id="sort" aria-label="정렬">
+      <option value="sum">통근 합계 짧은 순</option>
+      <option value="max">더 먼 쪽 짧은 순</option>
+      <option value="price">가격 낮은 순</option>
+      <option value="year">신축 순</option>
+      <option value="date">입주 빠른 순</option>
+    </select>
+    <label class="chk"><input type="checkbox" id="onlyOk"> 조건 충족만</label>
+  </div>
+  <div class="grid" id="cards"></div>
+  <p class="sample" id="sampleNote">‘예시’ 표시 카드는 사용법을 보여주는 가상 매물입니다. 삭제하셔도 됩니다.</p>
+</section>
+
+<style>
+dialog{border:0;border-radius:18px;padding:0;max-width:560px;width:calc(100% - 24px);background:var(--bg);color:var(--ink)}
+dialog::backdrop{background:rgba(10,14,18,.55)}
+form.f{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;padding:18px}
+form.f h3{grid-column:1/-1;font-size:20px}
+form.f label{display:grid;gap:4px;font-size:13px;font-weight:600;color:var(--mute)}
+form.f .full{grid-column:1/-1}
+form.f input,form.f select,form.f textarea{border:1px solid var(--line);border-radius:9px;padding:9px 10px;background:var(--bg);min-height:44px;font-weight:400}
+form.f .row{grid-column:1/-1;display:flex;justify-content:flex-end;gap:8px;margin-top:6px}
+.toast{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);background:var(--ink);color:var(--bg);border-radius:12px;padding:8px 8px 8px 16px;display:none;align-items:center;gap:12px;z-index:9;max-width:calc(100% - 24px)}
+.toast button{background:transparent;color:var(--bg);border-color:transparent;text-decoration:underline}
+footer{border-top:1px solid var(--line);padding:18px 0 40px;font-size:13px;color:var(--mute)}
+@media(max-width:520px){form.f{grid-template-columns:minmax(0,1fr)}}
+</style>
+<dialog id="dlg">
+  <form class="f" id="form">
+    <h3 id="fTitle">매물 추가</h3>
+    <label class="full">단지명 / 매물 제목<input name="name" required></label>
+    <label>출처<select name="src"></select></label>
+    <label>동네<select name="region"></select></label>
+    <label class="full">주소 (길찾기에 사용)<input name="addr" placeholder="예: 김해시 율하동 ○○아파트"></label>
+    <label>매매가 (만원)<input name="price" type="number" inputmode="numeric" step="100"></label>
+    <label>전용면적 (㎡)<input name="area" type="number" inputmode="decimal" step="0.1"></label>
+    <label>준공연도<input name="year" type="number" inputmode="numeric"></label>
+    <label>입주 가능일<input name="moveIn" type="date"></label>
+    <label>→ 직장 A 실제 (분)<input name="tA" type="number" inputmode="numeric" placeholder="비우면 추정치"></label>
+    <label>→ 직장 B 실제 (분)<input name="tB" type="number" inputmode="numeric" placeholder="비우면 추정치"></label>
+    <label class="full">매물 링크<input name="url" type="url" placeholder="https://"></label>
+    <label class="full">메모<textarea name="memo" rows="3" placeholder="층, 향, 주차, 중개사 연락처, 잔금일 협의 여부 등"></textarea></label>
+    <div class="row"><button type="button" id="cancel">취소</button><button class="pri" type="submit">저장</button></div>
+  </form>
+</dialog>
+<div class="toast" id="toast" role="status"><span id="toastMsg"></span><button id="undo" type="button">되돌리기</button></div>
+
+<footer><div class="wrap">지역별 출퇴근 시간은 출근 시간대 자가용 기준의 대략적인 값이며 실제와 다를 수 있습니다. 매매 계약 전 등기부등본, 실거래가(국토교통부 실거래가 공개시스템), 잔금일 협의를 꼭 확인하세요. <span id="saveState"></span></div></footer>
+
+<script id="data" type="application/json">{"settings":{"maxPrice":30000,"minYear":2010,"deadline":"2027-02-15","wA":{"name":"마산대학교","addr":"경남 창원시 마산회원구 내서읍 함마대로 2640"},"wB":{"name":"부산대학교병원","addr":"부산 서구 구덕로 179"}},"listings":[{"id":"s1","sample":true,"name":"율하 ○○아파트 84㎡","src":"네이버부동산","region":"jangyu","addr":"경남 김해시 율하동","price":28500,"area":84.9,"year":2013,"moveIn":"2027-02-10","tA":"","tB":"","url":"","memo":"중간층 남향, 잔금일 협의 가능하다고 함","status":"관심"},{"id":"s2","sample":true,"name":"진영 △△아파트 59㎡","src":"당근","region":"jinyeong","addr":"경남 김해시 진영읍","price":21000,"area":59.9,"year":2018,"moveIn":"2027-03-05","tA":"","tB":"","url":"","memo":"직거래, 3월 초 입주라 조정 필요","status":"연락함"}]}</script>
+
+<script>
+{
+const SRC = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
+const $ = s => document.querySelector(s);
+const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let D = JSON.parse($('#data').textContent);
+try { const l = localStorage.getItem('commuteHome'); if (l) { const p = JSON.parse(l); if (p && p.t > (D.t || 0)) D = p; } } catch (e) {}
+
+const REG = [
+  {id:'naeseo', n:'창원 내서(중리·삼계)', a:10, b:70, q:'창원 내서읍'},
+  {id:'jinyeong', n:'김해 진영', a:25, b:60, q:'김해 진영읍'},
+  {id:'hyeondong', n:'창원 마산합포 현동', a:25, b:70, q:'창원 현동'},
+  {id:'juchon', n:'김해 주촌·선천지구', a:35, b:50, q:'김해 주촌면'},
+  {id:'jangyu', n:'김해 장유(율하·대청·관동)', a:35, b:50, q:'김해 장유'},
+  {id:'yongwon', n:'창원 진해 용원·남문', a:45, b:45, q:'창원 진해 용원'},
+  {id:'myeongji', n:'부산 강서 명지', a:50, b:35, q:'부산 명지동'},
+  {id:'etc', n:'기타 지역', a:null, b:null, q:''}
+];
+const SRCS = ['당근','네이버부동산','부동산교차로','직방','호갱노노','다방','중개사 직접','기타'];
+const STAT = ['관심','연락함','임장 예정','임장 완료','보류','제외'];
+const rOf = id => REG.find(r => r.id === id) || REG[REG.length-1];
+let lastDel = null, timer = null;
+
+function save(msg) {
+  D.t = Date.now();
+  try { localStorage.setItem('commuteHome', JSON.stringify(D)); } catch (e) {}
+  clearTimeout(timer);
+  timer = setTimeout(async () => {
+    try {
+      const art = await claude.use('artifact');
+      if (!art) { $('#saveState').textContent = '이 브라우저에만 저장됨.'; return; }
+      const json = JSON.stringify(D).replace(/</g, '\\u003c');
+      let html = SRC.replace(/(<script id="data" type="application\/json">)[\s\S]*?(<\/script>)/, (m, a, b) => a + json + b);
+      html = html.replace(/(<html[^>]*?)\sdata-theme="[^"]*"/, '$1');
+      await art.publish(html);
+      $('#saveState').textContent = '저장됨 — 링크를 연 사람 모두 같은 보드를 봅니다.';
+    } catch (e) { $('#saveState').textContent = '이 브라우저에만 저장됨.'; }
+  }, 1200);
+  if (msg) toast(msg);
+}
+function toast(m, undo) {
+  $('#toastMsg').textContent = m; $('#undo').style.display = undo ? '' : 'none';
+  $('#toast').style.display = 'flex'; clearTimeout(toast.t);
+  toast.t = setTimeout(() => $('#toast').style.display = 'none', 5000);
+}
+const kakao = (from, to) => 'https://map.kakao.com/?sName=' + encodeURIComponent(from) + '&eName=' + encodeURIComponent(to);
+const nsearch = q => 'https://search.naver.com/search.naver?query=' + encodeURIComponent(q);
+const won = v => { v = +v; if (!v) return '가격 미입력'; const e = Math.floor(v/10000), m = v % 10000; return (e ? e + '억 ' : '') + (m ? m.toLocaleString() + '만' : '') + '원'; };
+
+function times(l) {
+  const r = rOf(l.region);
+  const a = l.tA !== '' && l.tA != null ? +l.tA : r.a, b = l.tB !== '' && l.tB != null ? +l.tB : r.b;
+  return {a, b, ea: !(l.tA !== '' && l.tA != null), eb: !(l.tB !== '' && l.tB != null)};
+}
+function checks(l) {
+  const s = D.settings, out = [];
+  out.push(l.price ? [+l.price <= +s.maxPrice, (+l.price <= +s.maxPrice ? '가격 OK' : '가격 초과')] : [null, '가격 ?']);
+  out.push(l.year ? [+l.year >= +s.minYear, l.year + '년 준공' + (+l.year >= +s.minYear ? '' : ' (구축)')] : [null, '준공 ?']);
+  out.push(l.moveIn ? [l.moveIn <= s.deadline, (l.moveIn <= s.deadline ? '입주 ' : '입주 늦음 ') + l.moveIn.slice(5).replace('-', '/')] : [null, '입주일 ?']);
+  return out;
+}
+const pass = l => checks(l).every(c => c[0] !== false);
+
+function renderTop() {
+  const s = D.settings;
+  $('#cMax').value = s.maxPrice; $('#cYear').value = s.minYear; $('#cDate').value = s.deadline;
+  $('#wAname').textContent = s.wA.name; $('#wBname').textContent = s.wB.name;
+  $('#wAaddr').value = s.wA.addr; $('#wBaddr').value = s.wB.addr;
+}
+function renderRegions() {
+  const rs = REG.filter(r => r.a != null).map(r => ({...r, sum: r.a + r.b, mx: Math.max(r.a, r.b)}));
+  const best = Math.min(...rs.map(r => r.mx));
+  const max = Math.max(...rs.map(r => Math.max(r.a, r.b)));
+  rs.sort((x, y) => x.mx - y.mx || x.sum - y.sum);
+  $('#regions').innerHTML = rs.map(r => `<div class="rrow">
+    <div class="rname">${r.mx === best ? '<span class="best">' + esc(r.n) + '</span>' : esc(r.n)}<small>합계 ${r.sum}분</small></div>
+    <div class="bars">
+      <div class="bar" style="width:${r.a / max * 100}%;background:var(--a)">${r.a}분</div>
+      <div class="bar" style="width:${r.b / max * 100}%;background:var(--b)">${r.b}분</div>
+    </div>
+    <div class="rsum">${r.mx}분<small>먼 쪽 기준</small></div></div>`).join('');
+}
+function renderLinks() {
+  const r = rOf($('#qRegion').value), q = (r.q || '김해') + ' 아파트 매매';
+  const L = [
+    {n:'당근 부동산', d:'직거래 매물이 많아요. 앱 > 부동산 탭에서 동네 설정 후 검색어를 붙여넣으세요.', copy:q, url:'https://www.daangn.com/'},
+    {n:'네이버 부동산', d:'중개 매물이 가장 많습니다. 검색 결과에서 부동산 탭을 누르세요.', url:nsearch(q)},
+    {n:'부동산교차로', d:'지역 생활정보 매물. 경남·부산판에서 아파트 매매를 보세요.', url:nsearch('부동산교차로 ' + q)},
+    {n:'호갱노노', d:'단지별 시세·실거래가 흐름과 입주연도 필터가 좋아요.', url:'https://hogangnono.com/'},
+    {n:'직방', d:'매물 사진이 많고 가격·연식 필터가 편해요.', url:'https://www.zigbang.com/'},
+    {n:'실거래가 확인', d:'국토교통부 실거래가 공개시스템에서 단지 실제 거래가를 확인하세요.', url:'https://rt.molit.go.kr/'}
+  ];
+  $('#links').innerHTML = L.map((x, i) => `<div class="lk"><b>${esc(x.n)}</b><p>${esc(x.d)}</p><div class="acts">
+    <a href="${esc(x.url)}" target="_blank" rel="noopener">열기 ↗</a>${x.copy ? `<button type="button" data-copy="${esc(x.copy)}">검색어 복사</button>` : ''}</div></div>`).join('');
+}
+function card(l) {
+  const s = D.settings, t = times(l), ok = pass(l);
+  const from = l.addr || l.name;
+  const tm = (v, e) => v == null ? '<strong>–</strong>' : `<strong>${v}분</strong>${e ? ' <span class="meta">추정</span>' : ''}`;
+  return `<article class="card ${ok ? '' : 'fail'}">
+    <div class="ch"><div><h3>${esc(l.name)}</h3><div class="meta">${esc(rOf(l.region).n)}${l.area ? ' · 전용 ' + esc(l.area) + '㎡' : ''}${l.sample ? ' · 예시' : ''}</div></div><span class="src">${esc(l.src)}</span></div>
+    <div class="price">${esc(won(l.price))}</div>
+    <div class="tags">${checks(l).map(c => `<span class="tag ${c[0] === true ? 'ok' : c[0] === false ? 'no' : 'q'}">${esc(c[1])}</span>`).join('')}</div>
+    <div class="cm">
+      <div><small>→ ${esc(s.wA.name)}</small>${tm(t.a, t.ea)}<br><a href="${kakao(from, s.wA.addr)}" target="_blank" rel="noopener">길찾기 ↗</a></div>
+      <div><small>→ ${esc(s.wB.name)}</small>${tm(t.b, t.eb)}<br><a href="${kakao(from, s.wB.addr)}" target="_blank" rel="noopener">길찾기 ↗</a></div>
+    </div>
+    ${l.memo ? `<p class="memo">${esc(l.memo)}</p>` : ''}
+    <div class="cact">
+      <select data-st="${esc(l.id)}" aria-label="상태">${STAT.map(x => `<option ${x === l.status ? 'selected' : ''}>${esc(x)}</option>`).join('')}</select>
+      ${/^https:\/\//.test(l.url || '') ? `<a href="${esc(l.url)}" target="_blank" rel="noopener">매물 보기 ↗</a>` : ''}
+      <button type="button" data-ed="${esc(l.id)}">편집</button>
+      <button type="button" data-del="${esc(l.id)}">삭제</button>
+    </div></article>`;
+}
+function renderCards() {
+  const q = $('#q').value.trim().toLowerCase(), st = $('#fStatus').value, only = $('#onlyOk').checked, so = $('#sort').value;
+  let ls = D.listings.filter(l => (!q || [l.name, l.addr, l.memo, rOf(l.region).n].join(' ').toLowerCase().includes(q)) && (!st || l.status === st) && (!only || pass(l)));
+  const big = 1e9, k = {
+    sum: l => { const t = times(l); return t.a == null ? big : t.a + t.b; },
+    max: l => { const t = times(l); return t.a == null ? big : Math.max(t.a, t.b); },
+    price: l => +l.price || big, year: l => -(+l.year || 0), date: l => l.moveIn || '9999'
+  }[so];
+  ls.sort((a, b) => (a.status === '제외') - (b.status === '제외') || (k(a) > k(b) ? 1 : k(a) < k(b) ? -1 : 0));
+  const okN = D.listings.filter(pass).length;
+  $('#count').textContent = `전체 ${D.listings.length}건 · 조건 충족 ${okN}건`;
+  $('#cards').innerHTML = ls.length ? ls.map(card).join('') : '<div class="empty">조건에 맞는 매물이 없습니다. ‘+ 매물 추가’로 넣어 보세요.</div>';
+  $('#sampleNote').style.display = D.listings.some(l => l.sample) ? '' : 'none';
+}
+function all() { renderTop(); renderRegions(); renderCards(); }
+
+// form
+const F = $('#form');
+F.elements.src.innerHTML = SRCS.map(x => `<option>${esc(x)}</option>`).join('');
+F.elements.region.innerHTML = REG.map(r => `<option value="${r.id}">${esc(r.n)}</option>`).join('');
+$('#qRegion').innerHTML = REG.filter(r => r.q).map(r => `<option value="${r.id}">${esc(r.n)}</option>`).join('');
+$('#qRegion').value = 'jangyu';
+$('#fStatus').innerHTML += STAT.map(x => `<option>${esc(x)}</option>`).join('');
+let editId = null;
+const FIELDS = ['name','src','region','addr','price','area','year','moveIn','tA','tB','url','memo'];
+function openForm(l) {
+  editId = l ? l.id : null; $('#fTitle').textContent = l ? '매물 편집' : '매물 추가';
+  FIELDS.forEach(f => F.elements[f].value = l ? (l[f] ?? '') : (f === 'src' ? '당근' : f === 'region' ? 'jangyu' : ''));
+  try { $('#dlg').showModal(); } catch (e) { $('#dlg').setAttribute('open', ''); }
+  F.elements.name.focus();
+}
+F.addEventListener('submit', e => {
+  e.preventDefault();
+  const o = {}; FIELDS.forEach(f => o[f] = F.elements[f].value.trim());
+  if (editId) { const l = D.listings.find(x => x.id === editId); Object.assign(l, o); delete l.sample; }
+  else D.listings.unshift({id: 'l' + Date.now(), status: '관심', ...o});
+  $('#dlg').close(); renderCards(); save(editId ? '수정했어요' : '매물을 추가했어요');
+});
+$('#cancel').onclick = () => $('#dlg').close();
+$('#addBtn').onclick = () => openForm();
+
+document.addEventListener('click', e => {
+  const t = e.target.closest('button'); if (!t) return;
+  if (t.dataset.ed) openForm(D.listings.find(x => x.id === t.dataset.ed));
+  if (t.dataset.del) {
+    const i = D.listings.findIndex(x => x.id === t.dataset.del);
+    lastDel = {i, l: D.listings[i]}; D.listings.splice(i, 1); renderCards(); save(); toast('삭제했어요', true);
+  }
+  if (t.dataset.copy) {
+    navigator.clipboard.writeText(t.dataset.copy).then(() => toast('“' + t.dataset.copy + '” 복사됨'), () => toast('복사 안 됨: ' + t.dataset.copy));
+  }
+});
+$('#undo').onclick = () => { if (lastDel) { D.listings.splice(lastDel.i, 0, lastDel.l); lastDel = null; renderCards(); save('되돌렸어요'); } };
+document.addEventListener('change', e => {
+  const s = e.target.dataset && e.target.dataset.st;
+  if (s) { D.listings.find(x => x.id === s).status = e.target.value; renderCards(); save(); }
+});
+['#q', '#fStatus', '#sort', '#onlyOk'].forEach(id => $(id).addEventListener('input', renderCards));
+$('#qRegion').addEventListener('change', renderLinks);
+const setS = (fn) => e => { fn(e.target.value); renderCards(); save(); };
+$('#cMax').addEventListener('change', setS(v => D.settings.maxPrice = +v || 30000));
+$('#cYear').addEventListener('change', setS(v => D.settings.minYear = +v || 0));
+$('#cDate').addEventListener('change', setS(v => D.settings.deadline = v || '2027-02-15'));
+$('#wAaddr').addEventListener('change', setS(v => D.settings.wA.addr = v));
+$('#wBaddr').addEventListener('change', setS(v => D.settings.wB.addr = v));
+
+all(); renderLinks();
+}
+</script>
+</body>
+</html>
