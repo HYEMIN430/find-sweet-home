@@ -1,1 +1,33 @@
-{"updated":"","items":[]}
+{
+  "updated": "2026-12-14",
+  "items": [
+    {
+      "id": "https://land.ghkcr.com/offer/84545366",
+      "name": "협성휴포레진영(진영) 107동",
+      "region": "jinyeong",
+      "addr": "경남 김해시 진영읍 협성휴포레진영",
+      "price": 17300,
+      "area": "",
+      "year": "",
+      "moveIn": "",
+      "src": "부동산교차로",
+      "url": "https://land.ghkcr.com/offer/84545366",
+      "memo": "검색결과 제목 기준 매매 1억7,300만원. 면적·준공연도·입주일·게시일 미확인(원문 열람 불가)",
+      "found": "2026-12-14"
+    },
+    {
+      "id": "https://hogangnono.com/apt/b41c8/0/2/item-catalog/7544843/0",
+      "name": "진해남문하우스디(남문)",
+      "region": "yongwon",
+      "addr": "경남 창원시 진해구 남문동 진해남문하우스디",
+      "price": 20500,
+      "area": "",
+      "year": "",
+      "moveIn": "",
+      "src": "호갱노노",
+      "url": "https://hogangnono.com/apt/b41c8/0/2/item-catalog/7544843/0",
+      "memo": "검색결과 제목 기준 매매 2억500만원. 면적·층·입주일·게시일 미확인(원문 열람 불가)",
+      "found": "2026-12-14"
+    }
+  ]
+}
