@@ -106,6 +106,11 @@ a{color:var(--a)}
 .feedh{display:flex;justify-content:space-between;align-items:end;gap:12px;flex-wrap:wrap;margin-bottom:12px}
 .new{font-size:12px;font-weight:700;background:var(--y);color:var(--yink);border-radius:6px;padding:2px 7px}
 .fmsg{padding:22px;text-align:center;color:var(--mute);border:2px dashed var(--line);border-radius:16px}
+details.info{border-top:1px solid var(--line);padding-top:8px}
+details.info summary{cursor:pointer;font-weight:700;font-size:14px;min-height:36px;display:flex;align-items:center}
+dl.kv{display:grid;grid-template-columns:7.5em minmax(0,1fr);gap:4px 10px;margin:6px 0 0;font-size:14px}
+dl.kv dt{color:var(--mute)}dl.kv dd{margin:0;overflow-wrap:anywhere}
+.sum{font-size:14px;margin:0;color:var(--mute)}
 </style>
 <section class="wrap sec" id="feed">
   <div class="feedh">
@@ -387,6 +392,7 @@ all(); renderLinks();
 
 // auto feed
 let FEED = [];
+const infoList = l => (l.info && typeof l.info === 'object' && !Array.isArray(l.info)) ? Object.entries(l.info).filter(([k, v]) => v !== '' && v != null).map(([k, v]) => [k, String(v)]) : [];
 function feedCard(l) {
   const s = D.settings, t = times(l), from = l.addr || l.name, ok = pass(l);
   const inBoard = D.listings.some(x => x.feedId === l.id);
@@ -401,6 +407,8 @@ function feedCard(l) {
       <div><small>→ ${esc(s.wB.name)}</small>${tm(t.b)}<br><a href="${kakao(from, s.wB.addr)}" target="_blank" rel="noopener">길찾기 ↗</a></div>
     </div>
     ${l.memo ? `<p class="memo">${esc(l.memo)}</p>` : ''}
+    ${l.summary ? `<p class="sum">${esc(l.summary)}</p>` : ''}
+    ${infoList(l).length ? `<details class="info"><summary>상세 정보 ${infoList(l).length}개</summary><dl class="kv">${infoList(l).map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join('')}</dl></details>` : ''}
     <div class="cact">
       ${/^https:\/\//.test(l.url || '') ? `<a href="${esc(l.url)}" target="_blank" rel="noopener">원문 보기 ↗</a>` : ''}
       <button type="button" data-take="${esc(l.id)}" ${inBoard ? 'disabled' : ''}>${inBoard ? '보드에 담김' : '보드에 담기'}</button>
@@ -430,7 +438,7 @@ $('#feedReload').onclick = loadFeed;
 document.addEventListener('click', e => {
   const b = e.target.closest('button[data-take]'); if (!b) return;
   const l = FEED.find(x => x.id === b.dataset.take); if (!l) return;
-  D.listings.unshift({id: 'l' + Date.now(), feedId: l.id, status: '관심', name: l.name, src: SRCS.includes(l.src) ? l.src : '기타', region: rOf(l.region).id, addr: l.addr || '', price: l.price || '', area: l.area || '', year: l.year || '', moveIn: l.moveIn || '', tA: '', tB: '', url: l.url || '', memo: l.memo || ''});
+  D.listings.unshift({id: 'l' + Date.now(), feedId: l.id, status: '관심', name: l.name, src: SRCS.includes(l.src) ? l.src : '기타', region: rOf(l.region).id, addr: l.addr || '', price: l.price || '', area: l.area || '', year: l.year || '', moveIn: l.moveIn || '', tA: '', tB: '', url: l.url || '', memo: [l.memo, l.summary, ...infoList(l).map(([k, v]) => k + ': ' + v)].filter(Boolean).join('\n')});
   renderCards(); renderFeed(); save('보드에 담았어요');
 });
 loadFeed();
