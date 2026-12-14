@@ -80,8 +80,8 @@ a{color:var(--a)}
 @media(max-width:600px){.rrow{grid-template-columns:minmax(0,1fr) 5.5em}.bars{grid-column:1/-1;grid-row:2}}
 </style>
 <section class="wrap sec">
-  <h2 id="regionTitle">통근 균형이 좋은 동네</h2>
-  <p class="sub">출근 시간대 자가용 기준 대략적인 편도 시간입니다. 실제 시간은 각 매물의 길찾기 버튼으로 확인해 주세요.</p>
+  <h2 id="regionTitle">부산대병원에 가까운 동네</h2>
+  <p class="sub">부산대병원(주황) 출근 시간이 짧은 순이고, 파란 막대는 마산대까지 시간입니다. 출근 시간대 자가용 기준 대략적인 편도 시간입니다. 실제 시간은 각 매물의 길찾기 버튼으로 확인해 주세요.</p>
   <div class="rg" id="regions"></div>
 </section>
 
@@ -157,6 +157,7 @@ dl.kv dt{color:var(--mute)}dl.kv dd{margin:0;overflow-wrap:anywhere}
     <input type="search" id="q" placeholder="단지명·주소·메모 검색" aria-label="검색">
     <select id="fStatus" aria-label="상태"><option value="">모든 상태</option></select>
     <select id="sort" aria-label="정렬">
+      <option value="b">부산대병원 가까운 순</option>
       <option value="sum">통근 합계 짧은 순</option>
       <option value="max">더 먼 쪽 짧은 순</option>
       <option value="price">가격 낮은 순</option>
@@ -223,6 +224,8 @@ const REG = [
   {id:'jangyu', n:'김해 장유(율하·대청·관동)', a:35, b:50, q:'김해 장유'},
   {id:'yongwon', n:'창원 진해 용원·남문', a:45, b:45, q:'창원 진해 용원'},
   {id:'myeongji', n:'부산 강서 명지', a:50, b:35, q:'부산 명지동'},
+  {id:'sinho', n:'부산 강서 신호', a:50, b:30, q:'부산 신호동'},
+  {id:'saha', n:'부산 사하(하단·다대·괴정)', a:60, b:20, q:'부산 사하구'},
   {id:'etc', n:'기타 지역', a:null, b:null, q:''}
 ];
 const SRCS = ['당근','네이버부동산','부동산교차로','직방','호갱노노','다방','중개사 직접','기타'];
@@ -278,16 +281,16 @@ function renderTop() {
 }
 function renderRegions() {
   const rs = REG.filter(r => r.a != null).map(r => ({...r, sum: r.a + r.b, mx: Math.max(r.a, r.b)}));
-  const best = Math.min(...rs.map(r => r.mx));
+  const best = Math.min(...rs.map(r => r.b));
   const max = Math.max(...rs.map(r => Math.max(r.a, r.b)));
-  rs.sort((x, y) => x.mx - y.mx || x.sum - y.sum);
+  rs.sort((x, y) => x.b - y.b || x.a - y.a);
   $('#regions').innerHTML = rs.map(r => `<div class="rrow">
-    <div class="rname">${r.mx === best ? '<span class="best">' + esc(r.n) + '</span>' : esc(r.n)}<small>합계 ${r.sum}분</small></div>
+    <div class="rname">${r.b === best ? '<span class="best">' + esc(r.n) + '</span>' : esc(r.n)}<small>합계 ${r.sum}분</small></div>
     <div class="bars">
       <div class="bar" style="width:${r.a / max * 100}%;background:var(--a)">${r.a}분</div>
       <div class="bar" style="width:${r.b / max * 100}%;background:var(--b)">${r.b}분</div>
     </div>
-    <div class="rsum">${r.mx}분<small>먼 쪽 기준</small></div></div>`).join('');
+    <div class="rsum">${r.b}분<small>부산대병원까지</small></div></div>`).join('');
 }
 function renderLinks() {
   const r = rOf($('#qRegion').value), q = (r.q || '김해') + ' 아파트 매매';
@@ -326,6 +329,7 @@ function renderCards() {
   const q = $('#q').value.trim().toLowerCase(), st = $('#fStatus').value, only = $('#onlyOk').checked, so = $('#sort').value;
   let ls = D.listings.filter(l => (!q || [l.name, l.addr, l.memo, rOf(l.region).n].join(' ').toLowerCase().includes(q)) && (!st || l.status === st) && (!only || pass(l)));
   const big = 1e9, k = {
+    b: l => { const t = times(l); return t.b == null ? big : t.b; },
     sum: l => { const t = times(l); return t.a == null ? big : t.a + t.b; },
     max: l => { const t = times(l); return t.a == null ? big : Math.max(t.a, t.b); },
     price: l => +l.price || big, year: l => -(+l.year || 0), date: l => l.moveIn || '9999'
@@ -343,7 +347,7 @@ const F = $('#form');
 F.elements.src.innerHTML = SRCS.map(x => `<option>${esc(x)}</option>`).join('');
 F.elements.region.innerHTML = REG.map(r => `<option value="${r.id}">${esc(r.n)}</option>`).join('');
 $('#qRegion').innerHTML = REG.filter(r => r.q).map(r => `<option value="${r.id}">${esc(r.n)}</option>`).join('');
-$('#qRegion').value = 'jangyu';
+$('#qRegion').value = 'myeongji';
 $('#fStatus').innerHTML += STAT.map(x => `<option>${esc(x)}</option>`).join('');
 let editId = null;
 const FIELDS = ['name','src','region','addr','price','area','year','moveIn','tA','tB','url','memo'];
@@ -416,7 +420,8 @@ function feedCard(l) {
 }
 function renderFeed() {
   if (!FEED.length) return;
-  const ls = FEED.slice().sort((a, b) => (b.found || '').localeCompare(a.found || '') || (pass(b) - pass(a)));
+  const tb = l => { const t = times(l); return t.b == null ? 999 : t.b; };
+  const ls = FEED.slice().sort((a, b) => (b.found || '').localeCompare(a.found || '') || (pass(b) - pass(a)) || tb(a) - tb(b));
   $('#feedCards').innerHTML = ls.map(feedCard).join('');
 }
 async function loadFeed() {
