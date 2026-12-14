@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>마산대·부산대병원 집 찾기</title>
-<meta name="claude:search" content="두 직장 사이에서 살 집을 고르기 위한 매물 비교 보드. 매매가, 준공연도, 입주 가능일 조건을 자동으로 확인하고 각 직장까지의 출퇴근 시간을 지역별 추정치와 지도 길찾기 링크로 비교한다. 부동산 앱과 지역 매물 검색 바로가기, 매물 카드 추가·편집·상태 관리 기능이 있는 부동산 매물 트래커.">
+<meta name="claude:search" content="두 직장 사이에서 살 집을 고르기 위한 매물 비교 보드. 매매가, 준공연도, 입주 가능일 조건을 자동으로 확인하고 각 직장까지의 출퇴근 시간을 지역별 추정치와 지도 길찾기 링크로 비교한다. 매일 아침 자동으로 찾은 매물 목록, 부동산 앱과 지역 매물 검색 바로가기, 매물 카드 추가·편집·상태 관리 기능이 있는 부동산 매물 트래커.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;600;700&family=Manrope:wght@600;700;800&display=swap" rel="stylesheet">
 <style>
@@ -97,9 +97,22 @@ a{color:var(--a)}
 </style>
 <section class="wrap sec">
   <h2>매물 찾으러 가기</h2>
-  <p class="sub">각 앱은 외부 접속이 막혀 있어 이 페이지가 직접 긁어오지는 못합니다. 동네를 고르면 검색어가 맞춰지고, 마음에 드는 매물을 아래 보드에 넣으면 됩니다.</p>
+  <p class="sub">각 앱은 외부 접속이 막혀 있어 이 페이지가 직접 긁어오지는 못합니다. 동네를 고르면 검색어가 맞춰지고, 마음에 드는 매물을 아래 보드에 넣으면 됩니다. 매일 아침 자동으로 찾은 매물은 아래에 따로 모여요.</p>
   <div class="regsel"><label for="qRegion"><b>검색할 동네</b></label><select id="qRegion"></select></div>
   <div class="links" id="links"></div>
+</section>
+
+<style>
+.feedh{display:flex;justify-content:space-between;align-items:end;gap:12px;flex-wrap:wrap;margin-bottom:12px}
+.new{font-size:12px;font-weight:700;background:var(--y);color:var(--yink);border-radius:6px;padding:2px 7px}
+.fmsg{padding:22px;text-align:center;color:var(--mute);border:2px dashed var(--line);border-radius:16px}
+</style>
+<section class="wrap sec" id="feed">
+  <div class="feedh">
+    <div><h2>매일 아침 자동으로 찾은 매물</h2><p class="sub" id="feedInfo" style="margin:4px 0 0">불러오는 중…</p></div>
+    <button type="button" id="feedReload">새로고침</button>
+  </div>
+  <div class="grid" id="feedCards"></div>
 </section>
 
 <style>
@@ -363,7 +376,7 @@ document.addEventListener('change', e => {
 });
 ['#q', '#fStatus', '#sort', '#onlyOk'].forEach(id => $(id).addEventListener('input', renderCards));
 $('#qRegion').addEventListener('change', renderLinks);
-const setS = (fn) => e => { fn(e.target.value); renderCards(); save(); };
+const setS = (fn) => e => { fn(e.target.value); renderCards(); if (typeof renderFeed === 'function') renderFeed(); save(); };
 $('#cMax').addEventListener('change', setS(v => D.settings.maxPrice = +v || 30000));
 $('#cYear').addEventListener('change', setS(v => D.settings.minYear = +v || 0));
 $('#cDate').addEventListener('change', setS(v => D.settings.deadline = v || '2027-02-15'));
@@ -371,6 +384,56 @@ $('#wAaddr').addEventListener('change', setS(v => D.settings.wA.addr = v));
 $('#wBaddr').addEventListener('change', setS(v => D.settings.wB.addr = v));
 
 all(); renderLinks();
+
+// auto feed
+let FEED = [];
+function feedCard(l) {
+  const s = D.settings, t = times(l), from = l.addr || l.name, ok = pass(l);
+  const inBoard = D.listings.some(x => x.feedId === l.id);
+  const fresh = l.found && (Date.now() - new Date(l.found + 'T00:00:00') < 2 * 864e5);
+  const tm = v => v == null ? '<strong>–</strong>' : `<strong>${v}분</strong> <span class="meta">추정</span>`;
+  return `<article class="card ${ok ? '' : 'fail'}">
+    <div class="ch"><div><h3>${esc(l.name)}</h3><div class="meta">${esc(rOf(l.region).n)}${l.area ? ' · 전용 ' + esc(l.area) + '㎡' : ''}${l.found ? ' · ' + esc(l.found) + ' 발견' : ''}</div></div><span>${fresh ? '<span class="new">NEW</span> ' : ''}<span class="src">${esc(l.src || '웹')}</span></span></div>
+    <div class="price">${esc(won(l.price))}</div>
+    <div class="tags">${checks(l).map(c => `<span class="tag ${c[0] === true ? 'ok' : c[0] === false ? 'no' : 'q'}">${esc(c[1])}</span>`).join('')}</div>
+    <div class="cm">
+      <div><small>→ ${esc(s.wA.name)}</small>${tm(t.a)}<br><a href="${kakao(from, s.wA.addr)}" target="_blank" rel="noopener">길찾기 ↗</a></div>
+      <div><small>→ ${esc(s.wB.name)}</small>${tm(t.b)}<br><a href="${kakao(from, s.wB.addr)}" target="_blank" rel="noopener">길찾기 ↗</a></div>
+    </div>
+    ${l.memo ? `<p class="memo">${esc(l.memo)}</p>` : ''}
+    <div class="cact">
+      ${/^https:\/\//.test(l.url || '') ? `<a href="${esc(l.url)}" target="_blank" rel="noopener">원문 보기 ↗</a>` : ''}
+      <button type="button" data-take="${esc(l.id)}" ${inBoard ? 'disabled' : ''}>${inBoard ? '보드에 담김' : '보드에 담기'}</button>
+    </div></article>`;
+}
+function renderFeed() {
+  if (!FEED.length) return;
+  const ls = FEED.slice().sort((a, b) => (b.found || '').localeCompare(a.found || '') || (pass(b) - pass(a)));
+  $('#feedCards').innerHTML = ls.map(feedCard).join('');
+}
+async function loadFeed() {
+  $('#feedInfo').textContent = '불러오는 중…';
+  try {
+    const r = await fetch('feed.json?t=' + Date.now(), {cache: 'no-store'});
+    if (!r.ok) throw 0;
+    const f = await r.json();
+    FEED = (f.items || []).filter(x => x && x.id && x.name);
+    const okN = FEED.filter(pass).length;
+    $('#feedInfo').textContent = FEED.length ? `마지막 갱신 ${f.updated || '-'} · ${FEED.length}건 중 조건 충족 ${okN}건 · 검색에 공개된 글만 모읍니다` : `마지막 갱신 ${f.updated || '-'} · 아직 찾은 매물이 없어요`;
+    if (FEED.length) renderFeed(); else $('#feedCards').innerHTML = '';
+  } catch (e) {
+    $('#feedInfo').textContent = '자동 수집 결과를 불러오지 못했어요.';
+    $('#feedCards').innerHTML = '<div class="fmsg">매일 아침 예약 작업이 feed.json을 갱신하면 여기에 표시됩니다.</div>';
+  }
+}
+$('#feedReload').onclick = loadFeed;
+document.addEventListener('click', e => {
+  const b = e.target.closest('button[data-take]'); if (!b) return;
+  const l = FEED.find(x => x.id === b.dataset.take); if (!l) return;
+  D.listings.unshift({id: 'l' + Date.now(), feedId: l.id, status: '관심', name: l.name, src: SRCS.includes(l.src) ? l.src : '기타', region: rOf(l.region).id, addr: l.addr || '', price: l.price || '', area: l.area || '', year: l.year || '', moveIn: l.moveIn || '', tA: '', tB: '', url: l.url || '', memo: l.memo || ''});
+  renderCards(); renderFeed(); save('보드에 담았어요');
+});
+loadFeed();
 }
 </script>
 </body>
